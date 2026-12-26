@@ -33,16 +33,51 @@ def _run(args, timeout=30):
 def speak(text: str, lang: str = "hi-IN", rate: str = "1.0"):
     clean = re.sub(r"[*`#_~]", "", text or "")
     clean = " ".join(clean.split())
+    if not clean:
+        return True, ""
     code, _, err = _run(["termux-tts-speak", "-l", lang, "-r", str(rate), clean], timeout=180)
-    return code == 0, err
+    if code == 0:
+        return True, ""
+    # Agar selected language ka voice nahi hai, phone ki default language try karo.
+    code2, _, err2 = _run(["termux-tts-speak", "-r", str(rate), clean], timeout=180)
+    if code2 == 0:
+        return True, ""
+    return False, err2 or err
+
+
+def _pick_heard(out: str) -> str:
+    """Speech output has many lines: partial guesses, then final guesses.
+
+    The longest line is usually the complete sentence. Also accepts JSON.
+    """
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    if not lines:
+        return ""
+    joined = "\n".join(lines)
+    if joined.startswith("{"):
+        try:
+            d = json.loads(joined)
+        except ValueError:
+            d = None
+        if isinstance(d, dict):
+            for key in ("result", "text", "values"):
+                val = d.get(key)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+                if isinstance(val, list) and val:
+                    return str(val[0]).strip()
+            return ""
+    return max(lines, key=lambda s: (len(s.split()), len(s)))
 
 
 def listen(timeout: int = 60):
-    """One utterance -> (text, error)."""
-    code, out, err = _run(["termux-speech-to-text"], timeout=timeout)
+    """One utterance -> (text, error). Empty text means nothing was recognized."""
+    code, out, err = _run(["termux-speech-to-text", "-p"], timeout=timeout)
+    if code != 0 and "illegal option" in (err or "").lower():
+        code, out, err = _run(["termux-speech-to-text"], timeout=timeout)
     if code != 0:
         return None, err or "sun nahi paya"
-    return out, None
+    return _pick_heard(out), None
 
 
 # ---------- phone tools ----------
