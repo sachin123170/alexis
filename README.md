@@ -6,8 +6,9 @@ rahega (wake-lock ke saath, battery setting ke hisaab se).
 
 ## Kya karta hai
 
-- **Voice loop (hands-free):** "Alexis" bolne par jagta hai, phir command sunta hai.
-  "Alexis, 10 minute baad paani peena yaad dila". Band karne ke liye "Alexis so jao".
+- **Voice loop (hands-free):** default me har baat command hai (mode `always`).
+  Chahe to `alexis config mode wake` karo: phir pehle "Alexis" bolo.
+  Jaise "10 minute baad paani peena yaad dila". Band karne ke liye "so jao".
 - **Phone kaam:** SMS bhejo, call lagao, battery, torch, volume, clipboard,
   notification, vibrate, app kholo, Google/YouTube search.
 - **Apni location:** "meri location batao" (sirf apne phone ki location, Termux:API se).
@@ -35,6 +36,9 @@ bash install.sh
 4. `alexis` chalao. Permissions maange to Allow karo.
 5. Phone restart par khud chalu ho, iske liye Termux:Boot app kholkar ek baar on karo
    aur Android battery setting me Termux ko **Unrestricted** karo.
+6. Background me chalane ke liye: `alexis` chalao, phir **Home** dabao. Termux
+   notification ko swipe mat karo aur recent apps se Termux ko band mat karo.
+   Termux band karne par Android ALEXIS ko bhi band kar deta hai.
 
 ## Commands (bolkar ya `alexis run "..."` se)
 
@@ -72,7 +76,7 @@ help
 
 ```bash
 alexis config                    # current settings
-alexis config mode always        # har baat ko command samjho (wake word nahi chahiye)
+alexis config mode always        # default: har baat ko command samjho (wake word nahi chahiye)
 alexis config mode wake          # pehle "Alexis" bolo (pocket ke liye)
 alexis config lang en-IN         # English voice
 alexis config rate 1.1           # bolne ki speed
