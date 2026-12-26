@@ -11,6 +11,14 @@ from datetime import datetime
 from . import config, instagram, storage, termux
 
 WAKE_WORDS = ("alexis",)
+WAKE_VARIANTS = (
+    "alexis", "alexi", "alex", "alexa", "elexis", "aleksis",
+    "अलेक्सिस", "एलेक्सिस", "अलेक्सीस",
+)
+_WAKE_STRIP_RE = re.compile(
+    r"^(?:hey\s+|ok\s+)?(?:alexis|alexi|alexa|alex|elexis|aleksis|अलेक्सिस|एलेक्सिस|अलेक्सीस)(?:[,:\s]+|$)",
+    flags=re.I,
+)
 
 APPS = {
     "instagram": "com.instagram.android",
@@ -77,7 +85,7 @@ def norm(text: str) -> str:
 
 
 def strip_wake(text: str) -> str:
-    return re.sub(r"^(?:hey\s+|ok\s+)?alexis\b[,:\s]*", "", (text or "").strip(), flags=re.I)
+    return _WAKE_STRIP_RE.sub("", (text or "").strip())
 
 
 def _eval_node(node):
@@ -125,7 +133,7 @@ class Alexis:
         text = (raw or "").strip()
         if not text:
             return None
-        text = re.sub(r"^(?:hey\s+|ok\s+)?alexis\b[,:\s]*", "", text, flags=re.I).strip()
+        text = _WAKE_STRIP_RE.sub("", text).strip()
         if not text:
             return None
         low = norm(text)
@@ -530,7 +538,10 @@ class Alexis:
         if not pkg:
             return f"{name} app ka package pata nahi. ~/.config/alexis/commands.json me add kar sakte ho, ya custom command use karo."
         ok, err = termux.launch_app(pkg)
-        return f"{name} khol diya." if ok else f"{name} nahi khula: {err}"
+        if ok:
+            return f"{name} khol diya."
+        config.log(f"OPEN_ERR {name}: {err}")
+        return f"{name} nahi khula. Phone me app install hai ya nahi, check karo."
 
     # ---------- Instagram (official Graph API) ----------
 
