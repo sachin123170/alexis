@@ -5,6 +5,7 @@ we return an error message instead of crashing.
 """
 
 import json
+import re
 import shutil
 import subprocess
 
@@ -30,7 +31,9 @@ def _run(args, timeout=30):
 # ---------- voice ----------
 
 def speak(text: str, lang: str = "hi-IN", rate: str = "1.0"):
-    code, _, err = _run(["termux-tts-speak", "-l", lang, "-r", str(rate), text], timeout=180)
+    clean = re.sub(r"[*`#_~]", "", text or "")
+    clean = " ".join(clean.split())
+    code, _, err = _run(["termux-tts-speak", "-l", lang, "-r", str(rate), clean], timeout=180)
     return code == 0, err
 
 
@@ -130,10 +133,25 @@ def open_url(url: str):
 
 
 def launch_app(package: str):
-    code, _, err = _run(
-        ["monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"], timeout=20
-    )
-    return code == 0, err
+    """Start an app. Try 'am start' with the launcher activity, then monkey."""
+    activity = ""
+    if available("cmd"):
+        code, out, _ = _run(["cmd", "package", "resolve-activity", "--brief", package], timeout=15)
+        if code == 0 and out:
+            lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+            if lines and "/" in lines[-1]:
+                activity = lines[-1]
+    if activity and available("am"):
+        code, out, err = _run(["am", "start", "-n", activity], timeout=20)
+        if code == 0 and "Error" not in out and "Exception" not in out:
+            return True, ""
+    if available("monkey"):
+        code, out, err = _run(
+            ["monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"], timeout=20
+        )
+        if code == 0 and "No activities found" not in (out + err):
+            return True, ""
+    return False, f"{package} nahi khula"
 
 
 def wake_lock():

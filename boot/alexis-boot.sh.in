@@ -3,4 +3,7 @@
 termux-wake-lock
 sleep 20
 cd ALEXIS_APP_DIR || exit 1
-exec python3 ALEXIS_APP_DIR/alexis.py
+while true; do
+  python3 ALEXIS_APP_DIR/alexis.py
+  sleep 3
+done

@@ -42,14 +42,20 @@ def process_due(say) -> None:
 
 
 def _strip_wake(text: str) -> str:
-    return re.sub(r"^(?:hey\s+|ok\s+)?alexis\b[,:\s]*", "", text.strip(), flags=re.I)
+    return brain.strip_wake(text)
+
+
+def _has_wake(low: str, wake_words) -> bool:
+    if any(w in low for w in wake_words):
+        return True
+    return any(v in low for v in brain.WAKE_VARIANTS)
 
 
 def voice_loop() -> int:
     settings = storage.get_settings()
     lang = str(settings.get("lang", "hi-IN"))
     rate = str(settings.get("rate", "1.0"))
-    mode = str(settings.get("mode", "wake"))
+    mode = str(settings.get("mode", "always"))
     do_speak = bool(settings.get("speak", True))
     wake_words = ("alexis", settings.get("wake_word", "alexis"))
     wake_words = tuple({w.lower() for w in wake_words if w})
@@ -61,11 +67,18 @@ def voice_loop() -> int:
         print(f"ALEXIS: {text}", flush=True)
         config.log(f"REPLY {text}")
         if do_speak:
-            termux.speak(text, lang, rate)
+            ok, serr = termux.speak(text, lang, rate)
+            if not ok:
+                print(f"[bol nahi paya: {serr}]", flush=True)
+                config.log(f"SPEAK_ERR {serr}")
 
-    say("ALEXIS ready hai. Bolo Alexis, phir apna kaam bolo.")
+    if mode == "wake":
+        say("ALEXIS ready hai. Bolo Alexis, phir apna kaam bolo.")
+    else:
+        say("ALEXIS ready hai. Apna kaam bolo.")
     sleeping = False
     last_tick = 0.0
+    last_err = ""
 
     try:
         while True:
@@ -79,29 +92,35 @@ def voice_loop() -> int:
                 if "install nahi hai" in err:
                     say("Termux API install nahi hai. Pehle pkg install termux-api karo aur Termux:API app install karo.")
                     return 2
-                time.sleep(1.5)
+                if err != last_err:
+                    last_err = err
+                    print(f"[mic error: {err}]", flush=True)
+                    config.log(f"LISTEN_ERR {err}")
+                time.sleep(0.5)
                 continue
+            last_err = ""
             if not heard:
                 continue
 
             config.log(f"HEARD {heard}")
+            print(f"YOU: {heard}", flush=True)
             low = brain.norm(heard)
             if not low:
                 continue
 
             if sleeping:
-                if any(w in low for w in wake_words):
+                if _has_wake(low, wake_words):
                     sleeping = False
-                    low = brain.norm(_strip_wake(heard))
+                    heard = _strip_wake(heard)
+                    low = brain.norm(heard)
                     if not low:
                         say("Haan, bolo.")
                         continue
-                    heard = _strip_wake(heard)
                 else:
                     continue
 
             if mode == "wake":
-                if not any(w in low for w in wake_words):
+                if not _has_wake(low, wake_words):
                     continue
                 heard = _strip_wake(heard)
                 low = brain.norm(heard)
@@ -114,7 +133,12 @@ def voice_loop() -> int:
                 say("Theek hai, main so raha hoon. Jab zaroorat ho, Alexis bolo.")
                 continue
 
-            reply = a.handle(heard)
+            try:
+                reply = a.handle(heard)
+            except Exception as exc:  # noqa: BLE001
+                config.log(f"ERROR {type(exc).__name__}: {exc}")
+                print(f"[error: {exc}]", flush=True)
+                reply = "Kuch gadbad ho gayi. Dobara bolo."
             if reply:
                 say(reply)
     except KeyboardInterrupt:

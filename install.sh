@@ -54,6 +54,8 @@ Chalane ke liye:
 Pehli baar permissions maangi jayengi (mic, SMS, contacts, location) — Allow karo.
 SMS ke liye: termux-sms-send permission aur default SMS app check karo.
 Battery optimization me Termux ko 'Unrestricted' karo, warna screen off par mic band ho sakta hai.
+ALEXIS ko background me chalane ke liye: Termux notification ko swipe mat karo,
+Termux app ko recent apps se swipe karke band mat karo. Sirf Home dabao.
 
 Instagram ke liye: $CFG_DIR/alexis.env me IG_ACCESS_TOKEN aur IG_USER_ID dalo.
 EOF
