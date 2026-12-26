@@ -33,10 +33,11 @@ bash install.sh
 ```
 
 3. `alexis doctor` chalao. Sab `OK` dikhna chahiye.
-4. `alexis` chalao. Permissions maange to Allow karo.
-5. Phone restart par khud chalu ho, iske liye Termux:Boot app kholkar ek baar on karo
+4. `alexis test` chalao. Speaker bolega aur mic ek baat sunega. Dono `OK` aane chahiye.
+5. `alexis` chalao. Permissions maange to Allow karo.
+6. Phone restart par khud chalu ho, iske liye Termux:Boot app kholkar ek baar on karo
    aur Android battery setting me Termux ko **Unrestricted** karo.
-6. Background me chalane ke liye: `alexis` chalao, phir **Home** dabao. Termux
+7. Background me chalane ke liye: `alexis` chalao, phir **Home** dabao. Termux
    notification ko swipe mat karo aur recent apps se Termux ko band mat karo.
    Termux band karne par Android ALEXIS ko bhi band kar deta hai.
 
@@ -127,5 +128,10 @@ Bolne par "mausam batao" ya "mera folder kholo" → ALEXIS command chala kar out
 - Screen off par mic Android/OEM par depend karta hai. Termux ko battery optimization
   se exempt karo. Kuch phones par screen off par speech-to-text band ho jata hai.
 - Har command ke liye Termux:API ka permission pehli baar allow karna padta hai.
-- `termux-speech-to-text` Android ka speech service use karta hai. Offline ya Hindi
-  samajhne me farak ho sakta hai.
+- `termux-speech-to-text` Android ka speech service use karta hai aur wo sirf
+  **English (en-US)** sunta hai. Isliye commands English words me bolo: "time batao",
+  "battery batao", "open instagram", "note banao". Hindi sentence bolne par mic
+  khulta hai par kuch samajh nahi aata. Aisa ho to terminal me `[kuch sunai nahi diya]`
+  dikhega.
+- Agar speaker ya mic me dikkat ho to `alexis test` chalao aur output bhejo.
+- Log: `~/.config/alexis/alexis.log` (HEARD, REPLY, LISTEN_ERR lines).

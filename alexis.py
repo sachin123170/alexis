@@ -5,6 +5,7 @@ Usage:
   alexis                 voice loop (default)
   alexis text            typed commands (testing)
   alexis run "<command>" one command
+  alexis test            speaker + mic self-test
   alexis doctor          check what is installed
   alexis config ...      show/change settings
   alexis update          git pull latest code
@@ -79,6 +80,7 @@ def voice_loop() -> int:
     sleeping = False
     last_tick = 0.0
     last_err = ""
+    last_empty = 0.0
 
     try:
         while True:
@@ -100,6 +102,11 @@ def voice_loop() -> int:
                 continue
             last_err = ""
             if not heard:
+                now = time.time()
+                if now - last_empty >= 15.0:
+                    last_empty = now
+                    print("[kuch sunai nahi diya]", flush=True)
+                    config.log("HEARD_EMPTY")
                 continue
 
             config.log(f"HEARD {heard}")
@@ -141,6 +148,8 @@ def voice_loop() -> int:
                 reply = "Kuch gadbad ho gayi. Dobara bolo."
             if reply:
                 say(reply)
+            else:
+                say("Haan, bolo.")
     except KeyboardInterrupt:
         print("\nALEXIS: Band kar raha hoon.", flush=True)
         return 0
@@ -170,6 +179,27 @@ def run_once(command: str) -> int:
     reply = a.handle(command)
     print(reply or "")
     return 0
+
+
+def test_cmd() -> int:
+    """Speaker + mic self-test with clear output."""
+    settings = storage.get_settings()
+    lang = str(settings.get("lang", "hi-IN"))
+    rate = str(settings.get("rate", "1.0"))
+    print("1) Speaker test...")
+    ok, err = termux.speak("ALEXIS speaker test. Sunai de raha hai?", lang, rate)
+    print("   Speaker:", "OK" if ok else f"FAIL ({err})")
+    print("2) Mic test: ab bolo...")
+    heard, lerr = termux.listen(timeout=30)
+    if lerr:
+        print(f"   Mic: FAIL ({lerr})")
+    elif not heard:
+        print("   Mic: khali. Kuch sunai nahi diya.")
+        print("   Check: Termux:API ko mic permission, internet, aur Google speech service on ho.")
+    else:
+        print(f"   Mic: OK, suna: {heard}")
+    config.log(f"TEST speaker={ok} mic_err={lerr} heard={heard}")
+    return 0 if ok and not lerr and heard else 1
 
 
 def doctor() -> int:
@@ -237,6 +267,7 @@ USAGE = """ALEXIS - Termux voice assistant
   alexis                    voice loop (hands-free)
   alexis text               typed commands
   alexis run "<command>"    one command (test)
+  alexis test               speaker + mic self-test
   alexis doctor             check installed tools
   alexis config [key] [val] settings dekho/badlo
   alexis update             GitHub se latest code lao
@@ -258,6 +289,8 @@ def main(argv) -> int:
             print('Usage: alexis run "time batao"')
             return 1
         return run_once(" ".join(argv[1:]))
+    if cmd == "test":
+        return test_cmd()
     if cmd == "doctor":
         return doctor()
     if cmd == "config":
