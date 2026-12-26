@@ -6,9 +6,11 @@ rahega (wake-lock ke saath, battery setting ke hisaab se).
 
 ## Kya karta hai
 
-- **Voice loop (hands-free):** default me har baat command hai (mode `always`).
-  Chahe to `alexis config mode wake` karo: phir pehle "Alexis" bolo.
-  Jaise "10 minute baad paani peena yaad dila". Band karne ke liye "so jao".
+- **Voice loop (hands-free):** default me ALEXIS so kar baithta hai. Bolo **"Alexis"**,
+  phir apna kaam bolo. Kaam karke ALEXIS khud wapas so jata hai. Jaise
+  "Alexis, 10 minute baad paani peena yaad dila". (Sirf "Alexis" bolo to "Haan, bolo"
+  bolega, phir command sunega.) Chahe to `alexis config mode always` karo: phir wake
+  word ki zaroorat nahi.
 - **Phone kaam:** SMS bhejo, call lagao, battery, torch, volume, clipboard,
   notification, vibrate, app kholo, Google/YouTube search.
 - **Apni location:** "meri location batao" (sirf apne phone ki location, Termux:API se).
@@ -77,8 +79,8 @@ help
 
 ```bash
 alexis config                    # current settings
-alexis config mode always        # default: har baat ko command samjho (wake word nahi chahiye)
-alexis config mode wake          # pehle "Alexis" bolo (pocket ke liye)
+alexis config mode wake          # default: pehle "Alexis" bolo, kaam ke baad khud so jao
+alexis config mode always        # har baat ko command samjho (wake word nahi chahiye)
 alexis config lang en-IN         # English voice
 alexis config rate 1.1           # bolne ki speed
 alexis config speak true         # jawab bolkar sunao

@@ -5,7 +5,6 @@ Usage:
   alexis                 voice loop (default)
   alexis text            typed commands (testing)
   alexis run "<command>" one command
-  alexis test            speaker + mic self-test
   alexis doctor          check what is installed
   alexis config ...      show/change settings
   alexis update          git pull latest code
@@ -52,21 +51,31 @@ def _has_wake(low: str, wake_words) -> bool:
     return any(v in low for v in brain.WAKE_VARIANTS)
 
 
+def _similar(a: str, b: str) -> bool:
+    """True if one text mostly repeats the other (used to ignore our own voice)."""
+    a, b = brain.norm(a), brain.norm(b)
+    if not a or not b:
+        return False
+    return a == b or a in b or b in a
+
+
 def voice_loop() -> int:
     settings = storage.get_settings()
     lang = str(settings.get("lang", "hi-IN"))
     rate = str(settings.get("rate", "1.0"))
-    mode = str(settings.get("mode", "always"))
+    mode = str(settings.get("mode", "wake"))
     do_speak = bool(settings.get("speak", True))
     wake_words = ("alexis", settings.get("wake_word", "alexis"))
     wake_words = tuple({w.lower() for w in wake_words if w})
 
     a = brain.Alexis()
     termux.wake_lock()
+    last_reply = {"text": ""}
 
     def say(text: str) -> None:
         print(f"ALEXIS: {text}", flush=True)
         config.log(f"REPLY {text}")
+        last_reply["text"] = text
         if do_speak:
             ok, serr = termux.speak(text, lang, rate)
             if not ok:
@@ -74,10 +83,11 @@ def voice_loop() -> int:
                 config.log(f"SPEAK_ERR {serr}")
 
     if mode == "wake":
-        say("ALEXIS ready hai. Bolo Alexis, phir apna kaam bolo.")
+        say("ALEXIS so raha hai. Bulane ke liye Alexis bolo.")
     else:
         say("ALEXIS ready hai. Apna kaam bolo.")
-    sleeping = False
+    # wake mode: so kar shuru karo. Ek command ke baad wapas so jao.
+    sleeping = mode == "wake"
     last_tick = 0.0
     last_err = ""
     last_empty = 0.0
@@ -102,11 +112,17 @@ def voice_loop() -> int:
                 continue
             last_err = ""
             if not heard:
+                if not sleeping:
+                    # "Alexis" suna tha par command nahi aaya: wapas so jao.
+                    sleeping = True
+                    print("[wapas so gaya]", flush=True)
+                    config.log("SLEEP_EMPTY")
                 now = time.time()
                 if now - last_empty >= 15.0:
                     last_empty = now
                     print("[kuch sunai nahi diya]", flush=True)
                     config.log("HEARD_EMPTY")
+                time.sleep(0.3)
                 continue
 
             config.log(f"HEARD {heard}")
@@ -114,21 +130,23 @@ def voice_loop() -> int:
             low = brain.norm(heard)
             if not low:
                 continue
+            # Apni hi aawaz mic me aaye to ignore karo (loop se bachne ke liye).
+            if last_reply["text"] and _similar(heard, last_reply["text"]):
+                config.log("HEARD_SELF ignored")
+                continue
+            last_reply["text"] = ""
 
             if sleeping:
-                if _has_wake(low, wake_words):
-                    sleeping = False
-                    heard = _strip_wake(heard)
-                    low = brain.norm(heard)
-                    if not low:
-                        say("Haan, bolo.")
-                        continue
-                else:
-                    continue
-
-            if mode == "wake":
                 if not _has_wake(low, wake_words):
                     continue
+                sleeping = False
+                heard = _strip_wake(heard)
+                low = brain.norm(heard)
+                if not low:
+                    say("Haan, bolo.")
+                    continue
+            elif mode == "wake":
+                # wake word ke baad wala hissa hi command hai.
                 heard = _strip_wake(heard)
                 low = brain.norm(heard)
                 if not low:
@@ -150,6 +168,9 @@ def voice_loop() -> int:
                 say(reply)
             else:
                 say("Haan, bolo.")
+            if mode == "wake":
+                # Kaam ho gaya. Ab khud so jao, agli baar "Alexis" par jagenge.
+                sleeping = True
     except KeyboardInterrupt:
         print("\nALEXIS: Band kar raha hoon.", flush=True)
         return 0
@@ -259,6 +280,13 @@ def update_cmd() -> int:
     import subprocess
     p = subprocess.run(["git", "-C", str(config.APP_DIR), "pull", "--ff-only"], capture_output=True, text=True)
     print((p.stdout or p.stderr or "").strip())
+    # Purane settings me mode=always pada ho to naya default wake kar do.
+    if p.returncode == 0:
+        s = storage.get_settings()
+        if s.get("mode") == "always":
+            s["mode"] = "wake"
+            storage.save("settings.json", s)
+            print("mode = wake set ho gaya (bulane par hi chalega).")
     return p.returncode
 
 

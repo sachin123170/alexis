@@ -7,7 +7,8 @@ import uuid
 from . import config
 
 DEFAULT_SETTINGS = {
-    "mode": "always",     # "always" = har baat command, "wake" = pehle "Alexis" bolo
+    "mode": "wake",       # "wake" = pehle "Alexis" bolo, kaam ke baad khud so jao
+                          # "always" = har baat command
     "lang": "hi-IN",
     "rate": "1.0",
     "speak": True,
