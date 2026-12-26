@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Boot se chalta hai (phone restart par).
+termux-wake-lock
+sleep 20
+cd ALEXIS_APP_DIR || exit 1
+exec python3 ALEXIS_APP_DIR/alexis.py
